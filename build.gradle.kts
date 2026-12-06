@@ -1,25 +1,15 @@
 plugins {
-    `java-library`
-    alias(libs.plugins.jcommon)
-    alias(libs.plugins.bundler)
+    alias(libs.plugins.paperPlugin)
 }
 
 group = "net.okocraft.oofportalcanceller"
 version = "1.0.0"
 
-val apiVersion = "1.19"
-
-jcommon {
-    javaVersion = JavaVersion.VERSION_25
-
-    setupPaperRepository()
-
-    commonDependencies {
-        compileOnly(libs.paper.api)
-    }
+repositories {
+    mavenCentral()
 }
 
-bundler {
-    copyToRootBuildDirectory("OOFPortalCanceller-${project.version}")
-    replacePluginVersionForBukkit(project.version, apiVersion)
+paperPlugin {
+    paper(libs.paper.api)
+    jarName = "OOFPortalCanceller-${project.version}"
 }
