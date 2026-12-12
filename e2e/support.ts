@@ -94,8 +94,7 @@ export async function ignite(env: E2eEnv, frame: Frame): Promise<Ignition> {
   const { frame: outer, interior, ignition } = boxes(frame);
   const world = dimensionId(frame.dimension);
   // Clear the surroundings so that terrain (lava, netherrack) cannot interfere with the fire.
-  const [low, high] = [outer[0], outer[1]];
-  await env.fill(pad(low, -1), pad(high, 1), "minecraft:air", { world });
+  await env.fill(pad(outer[0], -1), pad(outer[1], 1), "minecraft:air", { world });
   await env.fill(outer[0], outer[1], "minecraft:obsidian", { world });
   await env.fill(interior[0], interior[1], "minecraft:air", { world });
   const before = env.server.lines.length;
@@ -105,7 +104,10 @@ export async function ignite(env: E2eEnv, frame: Frame): Promise<Ignition> {
   return { events, portalBlocks: await portalBlocks(env, frame) };
 }
 
-/** `cancelled=` of every `PortalCreateEvent` logged after the log line index `from`. */
+/**
+ * `cancelled=` of every `PortalCreateEvent` logged after the log line index `from`. Read right
+ * after an ignition: a slice to the end of the log would include later ignitions.
+ */
 export function portalEventsSince(env: E2eEnv, from: number): string[] {
   return env.server.lines
     .slice(from)

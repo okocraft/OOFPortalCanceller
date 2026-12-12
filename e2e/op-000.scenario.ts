@@ -10,17 +10,17 @@ export default scenario({
   bots: ["Alice"],
   async run(env, t) {
     const logged = () => env.server.lines.filter((line) => line.includes("OOFPortalCanceller"));
-    // The plugin only acts in `<level>_nether`; a renamed world would turn every negative check
-    // of the suite into a silent pass, so the name is asserted once here.
-    const netherBlocks = await env.count("obsidian", [0, 64, 0], [0, 64, 0], NETHER_NAME);
+    // The plugin only acts in `<level>_nether`; a renamed world would make every negative check
+    // of the suite fail for a reason that has nothing to do with the rule, so the name is asserted once here.
+    const obsidianAtOrigin = await env.count("obsidian", [0, 64, 0], [0, 64, 0], NETHER_NAME);
     t.check({
       key: "enabled",
       title: "OOFPortalCanceller is enabled and the nether world has the name it acts on",
-      observed: { pluginLines: logged(), obsidianAtOrigin: netherBlocks },
+      observed: { pluginLines: logged(), obsidianAtOrigin },
       expect: {
         "the plugin was enabled once":
           logged().filter((l) => l.includes("Enabling OOFPortalCanceller")).length === 1,
-        "the nether world world_nether answers a block count": Number.isInteger(netherBlocks),
+        "the nether world world_nether answers a block count": Number.isInteger(obsidianAtOrigin),
       },
     });
     await t.checkAbsent({

@@ -66,7 +66,7 @@ Description:
 The plugin enables once without errors and needs no configuration; the nether world is named `world_nether`, the name the plugin acts on.
 
 Importance:
-A renamed world would turn every negative case into a silent pass.
+If the nether were renamed, the plugin would not act and every negative case would fail for a reason that has nothing to do with the rule; OP-000 names the cause.
 
 Related code:
 - `src/main/resources/plugin.yml`
@@ -166,7 +166,7 @@ Related code:
 ### OP-000: OOFPortalCanceller enables and a player can join
 
 Purpose:
-Verify that the plugin enables once on the current Paper runtime, that the nether world has the name the plugin acts on, and that a player can join.
+Verify that the plugin enables once on the current Paper runtime and that the nether world has the name the plugin acts on (the harness aborts when the player cannot join).
 
 Pass criteria:
 - The server log shows OOFPortalCanceller enabled once.
@@ -215,11 +215,13 @@ Operation:
 1. Light a frame at nether x = 125 (scaled 1000), then at nether x = 0 (scaled 0).
 2. Centre the border back on (0, 0) and light the x = 0 frame again.
 3. Set the nether's own border to size 20 and light a frame at nether x = 11 (scaled 88).
+4. Shrink the overworld border to size 100 and light that frame again.
 
 Pass criteria:
 - Step 1: the x = 125 portal is created; the x = 0 portal is cancelled.
 - Step 2: the same frame is now created.
 - Step 3: the frame is created although it lies outside the nether's own border.
+- Step 4: the same frame is now cancelled (88 is outside `[-50, 50)`).
 
 Covers:
 - CB-003

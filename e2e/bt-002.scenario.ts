@@ -14,9 +14,10 @@ import {
 /** Overworld border size 200: [900, 1100) when centred on x = 1000, [-100, 100) on 0 (centres are given as x.0, as the command otherwise centres on the block, x.5). */
 const BORDER_SIZE = 200;
 const NETHER_BORDER_SIZE = 20;
+/** Limits [-50, 50): 88 is outside, while it is inside [-100, 100). */
+const SMALL_BORDER_SIZE = 100;
 
 const frame = (at: number): Frame => ({ dimension: "nether", plane: "x", at, start: -2 });
-/** Scaled by 8: 1000, 0 and 88. */
 const AT_BORDER_CENTRE = frame(125);
 const AT_ORIGIN = frame(0);
 const OUTSIDE_NETHER_BORDER = frame(11);
@@ -61,7 +62,7 @@ export default scenario({
     });
 
     await t.step("The border is centred on 0 again and the same frame is lit again", async () => {
-      await overworldBorder(env, BORDER_SIZE, [0, 0]);
+      await overworldBorder(env, BORDER_SIZE);
       const again = await ignite(env, AT_ORIGIN);
       t.check({
         key: "moved",
@@ -89,5 +90,27 @@ export default scenario({
         },
       });
     });
+
+    await t.step(
+      "The overworld border shrinks to size 100 and the same portal is lit again",
+      async () => {
+        await overworldBorder(env, SMALL_BORDER_SIZE);
+        const small = await ignite(env, OUTSIDE_NETHER_BORDER);
+        await t.checkAbsent({
+          key: "size",
+          title: "With the border shrunk to 100, the portal scaled to 88 is cancelled",
+          control: "nether-border",
+          window: { ms: PORTAL_WINDOW_MS, reason: "a portal would appear within the ignition" },
+          observe: async () => ({
+            events: small.events,
+            portals: await portalBlocks(env, OUTSIDE_NETHER_BORDER),
+          }),
+          expect: ({ events, portals }) => ({
+            "the event was cancelled": events.join() === "true",
+            "no portal block exists": portals === 0,
+          }),
+        });
+      },
+    );
   },
 });

@@ -10,7 +10,7 @@ import {
   type Frame,
 } from "./support.ts";
 
-/** Overworld border size 100: the limits are [-50, 50). Both frames scale to x = 200. */
+/** Overworld border size 100: the limits are [-50, 50). The nether frame scales to x = 200, the overworld frame stands at x = 200. */
 const BORDER_SIZE = 100;
 const IN_NETHER: Frame = { dimension: "nether", plane: "x", at: 25, start: -2 };
 const IN_OVERWORLD: Frame = { dimension: "overworld", plane: "x", at: 200, start: -2 };

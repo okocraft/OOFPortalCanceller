@@ -2,6 +2,7 @@ import { scenario } from "@okocraft/paper-e2e";
 import {
   INTERIOR_BLOCKS,
   NETHER,
+  NETHER_NAME,
   OVERWORLD,
   forceload,
   ignite,
@@ -21,6 +22,7 @@ const LARGE_BORDER = 1_000;
 const REFUSED_PORTAL: Frame = { dimension: "overworld", plane: "x", at: 300, start: -2 };
 const CONTROL_PORTAL: Frame = { dimension: "overworld", plane: "x", at: -300, start: -2 };
 const INSIDE_REFUSED = [300.5, -58, 0.5] as const;
+const AWAY_FROM_PORTALS = [0.5, -60, 0.5] as const;
 const INSIDE_CONTROL = [-299.5, -58, 0.5] as const;
 const REFUSED_AREA = { from: [16, 0, -24], to: [60, 127, 24] } as const;
 const CONTROL_AREA = { from: [-60, 0, -24], to: [-16, 127, 24] } as const;
@@ -58,7 +60,7 @@ export default scenario({
     const portalsIn = (area: {
       from: readonly [number, number, number];
       to: readonly [number, number, number];
-    }) => env.count("nether_portal", area.from, area.to, "world_nether");
+    }) => env.count("nether_portal", area.from, area.to, NETHER_NAME);
 
     await t.step("Alice is moved into the first portal with the small border", async () => {
       alice.clear(); // the game mode change was told to Alice; only the trip counts
@@ -84,6 +86,8 @@ export default scenario({
           "Alice was told nothing": messages.length === 0,
         }),
       });
+      // Standing in a refused portal must not turn into a trip once the border grows.
+      await env.teleport("Alice", ...AWAY_FROM_PORTALS, { world: OVERWORLD });
     });
 
     await t.step("With the border enlarged, Bob is moved into the second portal", async () => {
@@ -96,14 +100,18 @@ export default scenario({
       );
       const events = portalEventsSince(env, mark);
       const portals = await portalsIn(CONTROL_AREA);
+      const aliceMessages = alice.received().messages;
       t.check({
         key: "arrives",
         title: "With the border enlarged the same kind of trip works: Bob reaches the nether",
-        observed: { arrived, events, portals },
+        observed: { arrived, events, portals, aliceMessages },
         expect: {
           "Bob is in the nether": arrived,
           "the first portal event was not cancelled": events[0] === "false",
           "a nether portal was built": portals > 0,
+          "Alice, who is online, was told of Bob's advancement": aliceMessages.some((m) =>
+            m.includes("Bob has made the advancement"),
+          ),
         },
       });
     });
