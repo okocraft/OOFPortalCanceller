@@ -34,8 +34,6 @@ export interface Frame {
 export interface Ignition {
   /** `cancelled=` of every `PortalCreateEvent` logged for it, after all listeners ran. */
   readonly events: readonly string[];
-  /** The log line index the ignition started at, to read its events again later. */
-  readonly mark: number;
   /** `nether_portal` blocks in the interior afterwards. */
   readonly portalBlocks: number;
 }
@@ -104,7 +102,7 @@ export async function ignite(env: E2eEnv, frame: Frame): Promise<Ignition> {
   await env.setBlock(...ignition, "minecraft:fire", { world });
   await env.settle();
   const events = portalEventsSince(env, before);
-  return { events, mark: before, portalBlocks: await portalBlocks(env, frame) };
+  return { events, portalBlocks: await portalBlocks(env, frame) };
 }
 
 /** `cancelled=` of every `PortalCreateEvent` logged after the log line index `from`. */

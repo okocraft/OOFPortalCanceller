@@ -7,7 +7,6 @@ import {
   overworldBorder,
   PORTAL_WINDOW_MS,
   portalBlocks,
-  portalEventsSince,
   type Frame,
 } from "./support.ts";
 
@@ -86,9 +85,7 @@ export default scenario({
         portals: Object.fromEntries(
           await Promise.all(outside.map(async (c) => [c.name, await portalBlocks(env, c.frame)])),
         ),
-        events: Object.fromEntries(
-          outside.map((c) => [c.name, portalEventsSince(env, of(c.name)?.mark ?? 0)]),
-        ),
+        events: Object.fromEntries(outside.map((c) => [c.name, of(c.name)?.events])),
       }),
       expect: ({ portals, events }) => ({
         "x = 13 is cancelled": portals["x = 13"] === 0 && events["x = 13"]?.join() === "true",

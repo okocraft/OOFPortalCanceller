@@ -7,7 +7,6 @@ import {
   listenPortalCreate,
   overworldBorder,
   portalBlocks,
-  portalEventsSince,
   type Frame,
 } from "./support.ts";
 
@@ -51,7 +50,7 @@ export default scenario({
         control: "mean-inside",
         window: { ms: PORTAL_WINDOW_MS, reason: "a portal would appear within the ignition" },
         observe: async () => ({
-          events: portalEventsSince(env, outside.mark),
+          events: outside.events,
           portals: await portalBlocks(env, MEAN_OUTSIDE),
         }),
         expect: ({ events, portals }) => ({

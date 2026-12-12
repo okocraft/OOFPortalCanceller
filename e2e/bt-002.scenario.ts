@@ -8,7 +8,6 @@ import {
   netherBorder,
   overworldBorder,
   portalBlocks,
-  portalEventsSince,
   type Frame,
 } from "./support.ts";
 
@@ -51,7 +50,7 @@ export default scenario({
         control: "centre",
         window: { ms: PORTAL_WINDOW_MS, reason: "a portal would appear within the ignition" },
         observe: async () => ({
-          events: portalEventsSince(env, origin.mark),
+          events: origin.events,
           portals: await portalBlocks(env, AT_ORIGIN),
         }),
         expect: ({ events, portals }) => ({
