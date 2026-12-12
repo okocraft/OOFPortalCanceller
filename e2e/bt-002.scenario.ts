@@ -8,10 +8,11 @@ import {
   netherBorder,
   overworldBorder,
   portalBlocks,
+  portalEventsSince,
   type Frame,
 } from "./support.ts";
 
-/** Overworld border size 200: [900, 1100) when centred on x = 1000, [-100, 100) on 0. */
+/** Overworld border size 200: [900, 1100) when centred on x = 1000, [-100, 100) on 0 (centres are given as x.0, as the command otherwise centres on the block, x.5). */
 const BORDER_SIZE = 200;
 const NETHER_BORDER_SIZE = 20;
 
@@ -49,9 +50,12 @@ export default scenario({
         title: "With the border centred on x = 1000, a portal scaled to 0 is cancelled",
         control: "centre",
         window: { ms: PORTAL_WINDOW_MS, reason: "a portal would appear within the ignition" },
-        observe: async () => ({ origin, portals: await portalBlocks(env, AT_ORIGIN) }),
-        expect: ({ origin: o, portals }) => ({
-          "the event was cancelled": o.events.join() === "true",
+        observe: async () => ({
+          events: portalEventsSince(env, origin.mark),
+          portals: await portalBlocks(env, AT_ORIGIN),
+        }),
+        expect: ({ events, portals }) => ({
+          "the event was cancelled": events.join() === "true",
           "no portal block exists": portals === 0,
         }),
       });
@@ -72,14 +76,15 @@ export default scenario({
     });
 
     await t.step("The nether border shrinks and a portal outside it is lit", async () => {
-      await netherBorder(env, NETHER_BORDER_SIZE);
+      const netherWidth = await netherBorder(env, NETHER_BORDER_SIZE);
       const outside = await ignite(env, OUTSIDE_NETHER_BORDER);
       t.check({
         key: "nether-border",
         title:
           "A portal outside the nether's own border but inside the overworld border is created",
-        observed: { outside },
+        observed: { netherWidth, outside },
         expect: {
+          "the nether border is 20 blocks wide": netherWidth === NETHER_BORDER_SIZE,
           "the portal blocks exist": outside.portalBlocks === INTERIOR_BLOCKS,
           "the event was not cancelled": outside.events.join() === "false",
         },

@@ -7,6 +7,7 @@ import {
   listenPortalCreate,
   overworldBorder,
   portalBlocks,
+  portalEventsSince,
   type Frame,
 } from "./support.ts";
 
@@ -44,9 +45,12 @@ export default scenario({
           title: "The nether portal at the same scaled position is cancelled",
           control: "overworld",
           window: { ms: PORTAL_WINDOW_MS, reason: "a portal would appear within the ignition" },
-          observe: async () => ({ nether, portals: await portalBlocks(env, IN_NETHER) }),
-          expect: ({ nether: n, portals }) => ({
-            "the event was cancelled": n.events.join() === "true",
+          observe: async () => ({
+            events: portalEventsSince(env, nether.mark),
+            portals: await portalBlocks(env, IN_NETHER),
+          }),
+          expect: ({ events, portals }) => ({
+            "the event was cancelled": events.join() === "true",
             "no portal block exists": portals === 0,
           }),
         });

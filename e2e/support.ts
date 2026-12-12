@@ -8,7 +8,7 @@ export const OVERWORLD_NAME = "world";
 export const NETHER_NAME = "world_nether";
 
 /** The console's answer to a `worldborder` command that took effect (or did not). */
-const BORDER_ANSWER = /Set the|Nothing changed|Set the center/;
+const BORDER_ANSWER = /Set the|Nothing changed/;
 
 const PORTAL_CREATE_EVENT = "org.bukkit.event.world.PortalCreateEvent";
 
@@ -34,6 +34,8 @@ export interface Frame {
 export interface Ignition {
   /** `cancelled=` of every `PortalCreateEvent` logged for it, after all listeners ran. */
   readonly events: readonly string[];
+  /** The log line index the ignition started at, to read its events again later. */
+  readonly mark: number;
   /** `nether_portal` blocks in the interior afterwards. */
   readonly portalBlocks: number;
 }
@@ -76,7 +78,7 @@ export async function forceload(
 ): Promise<void> {
   await env.server.runUntil(
     `execute in ${dimensionId(dimension)} run forceload add ${from[0]} ${from[1]} ${to[0]} ${to[1]}`,
-    /Marked|Could not|already/,
+    /Marked|already/,
   );
 }
 
@@ -102,7 +104,7 @@ export async function ignite(env: E2eEnv, frame: Frame): Promise<Ignition> {
   await env.setBlock(...ignition, "minecraft:fire", { world });
   await env.settle();
   const events = portalEventsSince(env, before);
-  return { events, portalBlocks: await portalBlocks(env, frame) };
+  return { events, mark: before, portalBlocks: await portalBlocks(env, frame) };
 }
 
 /** `cancelled=` of every `PortalCreateEvent` logged after the log line index `from`. */
@@ -131,11 +133,17 @@ export async function overworldBorder(
   size: number,
   center: readonly [number, number] = [0, 0],
 ): Promise<void> {
-  await env.server.runUntil(`worldborder center ${center[0]} ${center[1]}`, BORDER_ANSWER);
+  await env.server.runUntil(`worldborder center ${center[0]}.0 ${center[1]}.0`, BORDER_ANSWER);
   await env.server.runUntil(`worldborder set ${size}`, BORDER_ANSWER);
 }
 
-/** Sets the nether's own border. */
-export async function netherBorder(env: E2eEnv, size: number): Promise<void> {
+/** Sets the nether's own border and returns its width as the server reports it. */
+export async function netherBorder(env: E2eEnv, size: number): Promise<number | undefined> {
   await env.server.runUntil(`execute in ${NETHER} run worldborder set ${size}`, BORDER_ANSWER);
+  const lines = await env.server.runUntil(
+    `execute in ${NETHER} run worldborder get`,
+    /world border is currently/,
+  );
+  const width = /currently (\d+)/.exec(lines.join("\n"))?.[1];
+  return width === undefined ? undefined : Number(width);
 }

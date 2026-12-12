@@ -7,6 +7,7 @@ import {
   listenPortalCreate,
   overworldBorder,
   portalBlocks,
+  portalEventsSince,
   type Frame,
 } from "./support.ts";
 
@@ -49,9 +50,12 @@ export default scenario({
           "A frame with its mean scaled outside the border is cancelled although its fire block is inside",
         control: "mean-inside",
         window: { ms: PORTAL_WINDOW_MS, reason: "a portal would appear within the ignition" },
-        observe: async () => ({ outside, portals: await portalBlocks(env, MEAN_OUTSIDE) }),
-        expect: ({ outside: o, portals }) => ({
-          "the event was cancelled": o.events.join() === "true",
+        observe: async () => ({
+          events: portalEventsSince(env, outside.mark),
+          portals: await portalBlocks(env, MEAN_OUTSIDE),
+        }),
+        expect: ({ events, portals }) => ({
+          "the event was cancelled": events.join() === "true",
           "no portal block exists": portals === 0,
         }),
       });

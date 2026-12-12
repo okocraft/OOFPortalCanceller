@@ -12,7 +12,7 @@ These tests cover the user-visible rule of OOFPortalCanceller on the current Pap
 
 The Baseline Smoke Tests below are automated in [`e2e/`](e2e), one scenario file per plan item (`OP-000`, `BT-001` to `BT-005`). They run on a real Paper server with a bot player: build the plugin with `./gradlew build`, then run `paper-e2e run` in `e2e/` (the version of `paper-e2e` is pinned in `e2e/e2e.config.json`; see its [README](https://github.com/okocraft/public-ops/tree/main/paper-e2e)), or start the `E2E` workflow before a release.
 
-How the cases work: a frame of obsidian is built by the console and lit with `setblock fire`, which fires `PortalCreateEvent` (`FIRE`). The final state of the event is read through the helper's `e2elisten`, and the result is read from the count of `nether_portal` blocks in the frame (6 when created, 0 when cancelled; the fire block stays after a cancel). Borders are per world: the console's `worldborder` changes the overworld, and the nether's needs `execute in minecraft:the_nether run`. The border's limits are `[min, max)`.
+How the cases work: a frame of obsidian is built by the console and lit with `setblock fire`, which fires `PortalCreateEvent` (`FIRE`). The final state of the event is read through the helper's `e2elisten`, and the result is read from the count of `nether_portal` blocks in the frame (6 when created, 0 when cancelled; the fire block stays after a cancel). Border centres are set with decimals (`worldborder center 0.0 0.0`; integers centre on the block, x.5). Borders are per world: the console's `worldborder` changes the overworld, and the nether's needs `execute in minecraft:the_nether run`. The border's limits are `[min, max)`.
 
 ## Core Behaviors
 
@@ -30,7 +30,7 @@ Related code:
 ### CB-002: Portals outside the border are cancelled
 
 Description:
-The same portal whose scaled position lies outside the overworld's border is cancelled: no portal block appears and nothing is announced. This applies to lit portals (`FIRE`) and to portals the game would build for a travelling player (`NETHER_PAIR`), where the player simply stays where he is.
+The same portal whose scaled position lies outside the overworld's border is cancelled: no portal block appears and nothing is announced. This applies to lit portals (`FIRE`) and to the portal the game would build for a travelling player, where the player simply stays where he is.
 
 Importance:
 This is the plugin's purpose.
@@ -41,7 +41,7 @@ Related code:
 ### CB-003: Border centre and size, and the mean of the blocks
 
 Description:
-The decision reads the overworld's border (centre and size) at the time of the event, not the nether's own border, and uses the mean of all block positions of the portal, so a frame partly beyond the limit is judged by its mean.
+The decision reads the overworld's border (centre and size) at the time of the event, not the nether's own border, and judges a portal by its centre (the mean of its block positions), so a frame partly beyond the limit is judged by its centre, not by the lit block or an edge block.
 
 Importance:
 A decision based on the wrong border or on one block would cancel or allow the wrong portals.
@@ -89,7 +89,7 @@ Affected behaviors:
 
 Regression risks:
 - The event no longer fires for lit or travel portals, or no longer honors cancellation.
-- The block list changes (for example corners included), moving the mean.
+- The block list no longer covers the portal, so the judged position is wrong.
 
 Relevant APIs / concepts:
 - `PortalCreateEvent`, `BlockState`, event cancellation
@@ -273,20 +273,20 @@ Covers:
 ### BT-005: A portal trip whose nether portal would lie outside the border is refused
 
 Purpose:
-Show the real travel path (`NETHER_PAIR`).
+Show the real travel path: the portal creation of a trip, not of a lit frame.
 
 Setup:
-1. Log in test player A in creative mode.
+1. Log in test players A and B in creative mode.
 2. Set the overworld border to size 100.
-3. Light an overworld portal at x = 300 (outside the border; the plugin does not judge the overworld).
+3. Light overworld portals at x = 300 and x = -300 (outside the border; the plugin does not judge the overworld).
 
 Operation:
-1. Move A into the portal and watch the trip.
-2. Enlarge the border to size 1000, move A out of the portal and into it again.
+1. Move A into the portal at x = 300 and watch the trip.
+2. Enlarge the border to size 1000 and move B into the portal at x = -300 (an independent portal, so that the control does not depend on step 1).
 
 Pass criteria:
 - Step 1: every portal-creation event of the trip is cancelled, A stays in the overworld, no nether portal block is built around x = 37, and A receives no message.
-- Step 2 (control): A reaches the nether, the first event is not cancelled and a nether portal is built.
+- Step 2 (control): B reaches the nether, the first event is not cancelled and a nether portal is built around x = -37.
 
 Covers:
 - CB-001
@@ -297,6 +297,7 @@ Covers:
 
 - A nether world without the `_nether` suffix, a missing overworld, `a_nether_nether`, a custom or end destination, and the case-insensitive world lookup: the test server has only `world` and `world_nether`.
 - `ignoreCancelled` (another plugin cancels first): the final state is the same cancelled event.
+- CB-004 is shown as non-interference only: an overworld portal is created with or without the plugin, so BT-004 cannot fail on that part (its nether half does).
 - The overworld environment guard on its own: the name pattern already rejects `world` (BT-004 shows only that overworld portals are not judged). Existing portals after the border shrinks (no code path). The exact border edge (Paper's `[min, max)`, not the plugin). The End platform. Folia thread ownership of the overworld border read (the helper plugin is Paper-only).
 
 ## Held cases (suspected bugs)
@@ -305,7 +306,7 @@ These are not automated: a test would have to conform to the suspected behavior.
 
 ### H-1: A player inside the border can be refused his portal trip
 
-Code: `Main.java` judges the nether portal that the game is about to build, scaled by 8. The game builds it up to `portal-create-radius` (16) blocks away from the point that matches the player, so a player standing inside the overworld border (limits `[-50, 50)`) at x = 11.5 was refused: the `NETHER_PAIR` event was cancelled and the player stayed in the overworld. Without the plugin he arrived at nether x = -9.5, z = -5.5 (scaled about -76). Expected: the trip is judged by the traveller's position, or the player is told why it is refused.
+Code: `Main.java` judges the nether portal that the game is about to build, scaled by 8. The game builds it up to `portal-create-radius` (16) blocks away from the point that matches the player, so a player standing inside the overworld border (limits about `[-50, 50)`) at x = 11.5 was refused: the `NETHER_PAIR` event was cancelled and the player stayed in the overworld. Without the plugin he arrived at nether x = -9.5, z = -5.5 (scaled about -76). Expected: the trip is judged by the traveller's position, or the player is told why it is refused.
 
 ### H-2: The mean uses block min corners (low, unsure)
 

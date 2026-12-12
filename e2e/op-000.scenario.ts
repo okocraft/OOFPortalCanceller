@@ -20,7 +20,7 @@ export default scenario({
       expect: {
         "the plugin was enabled once":
           logged().filter((l) => l.includes("Enabling OOFPortalCanceller")).length === 1,
-        "the nether world world_nether exists": netherBlocks >= 0,
+        "the nether world world_nether answers a block count": Number.isInteger(netherBlocks),
       },
     });
     await t.checkAbsent({
