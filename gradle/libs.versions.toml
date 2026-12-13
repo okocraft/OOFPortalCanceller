@@ -1,12 +1,14 @@
 [versions]
 
 paper = "26.3.build.273-stable"
+mcmsgdef = "1.3.0"
 
 gradle-plugins = "2.0.0-beta.3"
 
 [libraries]
 
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
+mcmsgdef = { module = "dev.siroshun.mcmsgdef:mcmsgdef", version.ref = "mcmsgdef" }
 
 [plugins]
 
