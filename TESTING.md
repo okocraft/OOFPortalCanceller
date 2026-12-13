@@ -30,7 +30,7 @@ Related code:
 ### CB-002: Portals outside the border are cancelled
 
 Description:
-The same portal whose scaled position lies outside the overworld's border is cancelled: no portal block appears and nothing is announced. This applies to lit portals (`FIRE`) and to portals the game builds for something other than a player's trip. For a player's trip the plugin acts earlier (CB-006), so that the portal the game builds is not cancelled, or the trip is refused before anything is built.
+The same portal whose scaled position lies outside the overworld's border is cancelled: no portal block appears; a player who caused the creation is told why. This applies to lit portals (`FIRE`) and to portals the game builds for something other than a player's trip. For a player's trip the plugin acts earlier (CB-006), so that the portal the game builds is not cancelled, or the trip is refused before anything is built.
 
 Importance:
 This is the plugin's purpose.
@@ -74,7 +74,7 @@ Related code:
 ### CB-006: A player's trip is moved inside the border
 
 Description:
-When a player enters an overworld portal and the game is about to build the nether portal, the plugin moves the destination and shrinks the creation radius so that every portal the game can build lies inside the overworld border when scaled by 8; the player is then not refused only because the game would have picked a place up to 16 nether blocks (128 overworld blocks) away. A player who is already outside the border, or whose border is too small to hold a portal, is refused with a message (English and Japanese) and nothing is built.
+When a player enters an overworld portal and the game is about to build the nether portal, the plugin moves the destination and shrinks the creation and search radii so that every portal the game can build or reuse lies inside the overworld border when scaled by 8 (the portal's column is kept 2 nether blocks inside the limits, deliberately more than the mean needs); the player is then not refused only because the game would have picked a place up to 16 nether blocks (128 overworld blocks) away. A player who is already outside the border is refused with "you cannot use a portal while you are outside the world border", and a border too small to hold a portal refuses with "the portal could not be created because it would be outside the world border"; both messages exist in English and Japanese and nothing is built. A player outside the border was refused before too, but silently and only when the game happened to pick a place outside; now he is always refused and told.
 
 Importance:
 A player standing well inside the border must be able to travel; a refusal without a reason looks like a bug.
@@ -117,7 +117,7 @@ Platform:
 Paper | Bukkit API
 
 Usage:
-The plugin handles `PlayerPortalEvent` (`HIGH`, `ignoreCancelled = true`) for `NETHER_PORTAL` trips that may create a portal: `getFrom()`, `getTo()`, `setTo`, `getCreationRadius`, `setCreationRadius` and `setCancelled`. The game builds the portal within the creation radius of the destination.
+The plugin handles `PlayerPortalEvent` (`HIGHEST`, `ignoreCancelled = true`, so that the destination set by other plugins is the one judged) for `NETHER_PORTAL` trips: `getFrom()`, `getTo()`, `setTo`, `getCreationRadius`, `setCreationRadius`, `getSearchRadius`, `setSearchRadius` and `setCancelled`. The game builds the portal within the creation radius of the destination.
 
 Affected behaviors:
 - CB-006
@@ -323,7 +323,7 @@ Operation:
 2. Enlarge the border to size 1000 and move B into the portal at x = -300 (an independent portal, so that the control does not depend on step 1).
 
 Pass criteria:
-- Step 1: A stays in the overworld, the game builds no portal (no portal-creation event, no nether portal block around x = 37), and A receives the "outside the world border" message once.
+- Step 1: A stays in the overworld, the game builds no portal (no portal-creation event, no nether portal block around x = 37), and A receives the "you cannot use a portal while you are outside the world border" message once.
 - Step 2 (control): B reaches the nether, the first event is not cancelled and a nether portal is built around x = -37.
 
 Covers:
@@ -371,7 +371,7 @@ Operation:
 
 Pass criteria:
 - A reaches the nether, the portal creation is not cancelled, and a nether portal is built.
-- Every nether portal block in a wide area lies where its scaled centre is inside the border (nether blocks -6 to 5 on both axes), and A stands inside the border when scaled.
+- Every nether portal block in a wide area (30 blocks around the origin) lies in the nether blocks -4 to 4 on both axes (the column range 2 inside the limits, plus the portal's width), and A stands inside the border when scaled.
 
 Covers:
 - CB-006
@@ -393,8 +393,8 @@ Operation:
 1. Move A into the east portal and B into the north portal.
 
 Pass criteria:
-- Both reach the nether without a cancelled portal creation, and portal blocks exist inside the border.
-- No portal block exists in the wide nether area outside the inside square (control: both arrived).
+- Both reach the nether, A's portal creation is not cancelled, and portal blocks exist inside the border.
+- Both players got their own portal (the clamped destinations are about 6 blocks apart and the search radius is 0 at the edge), and no portal block exists in the wide nether area outside nether blocks -4 to 4 (control: both arrived).
 
 Covers:
 - CB-006
@@ -416,7 +416,7 @@ Operation:
 2. Enlarge the border to size 200 and move B into the portal at x = 20 (an independent portal).
 
 Pass criteria:
-- Step 1: A stays in the overworld, the game builds nothing, and A receives the "outside the world border" message once.
+- Step 1: A stays in the overworld, the game builds nothing, and A receives the "portal could not be created because it would be outside the world border" message once.
 - Step 2 (control): B reaches the nether and the portal creation is not cancelled.
 
 Covers:
@@ -428,5 +428,5 @@ Covers:
 - A nether world without the `_nether` suffix, a missing overworld, `a_nether_nether`, a custom or end destination, and the case-insensitive world lookup: the test server has only `world` and `world_nether`.
 - `ignoreCancelled` (another plugin cancels first): the final state is the same cancelled event.
 - CB-004 is shown as non-interference only: an overworld portal is created with or without the plugin, so BT-004 cannot fail on that part (its nether half does).
-- The `PortalCreateEvent` fallback telling a player (`getEntity()` is a player only for a few creation paths) and the Japanese text: no bot path reaches them. A trip already stopped by `PlayerPortalEvent` is the only message the bots see. Other entities' portal trips (`EntityPortalEvent` is not handled; their portals are judged by the fallback only).
+- The `PortalCreateEvent` fallback telling a player (`getEntity()` is a player only for a few creation paths) and the Japanese text: no bot path reaches them. A trip already stopped by `PlayerPortalEvent` is the only message the bots see. Other entities' portal trips (`EntityPortalEvent` is not handled; their portals are judged by the fallback only, so a mob near the edge can be refused although the player is not). A trip into an existing nether portal outside the allowed area (the search radius is shrunk by the same code path as the creation radius, which BT-008 exercises only through a radius of 0).
 - The overworld environment guard on its own: the name pattern already rejects `world` (BT-004 shows only that overworld portals are not judged). Existing portals after the border shrinks (no code path). The exact border edge (Paper's `[min, max)`, not the plugin). The End platform. Folia thread ownership of the overworld border read (the helper plugin is Paper-only).

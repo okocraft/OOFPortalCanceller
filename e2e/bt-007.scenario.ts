@@ -10,13 +10,15 @@ import {
   travel,
 } from "./support.ts";
 
-/** Limits [-50, 50): the nether portal's area scales to [-48, 48) at the edge blocks 6 and -6. */
+/** Limits [-50, 50). */
 const BORDER_SIZE = 100;
 /**
- * Nether blocks whose scaled centres lie inside the border are -6..5 (-5.5 x 8 = -44, 5.5 x 8 = 44);
- * -7 and 6 scale to -52 and 52. The searched square is far wider than the game's creation radius (16).
+ * The plugin keeps the column of the portal 2 nether blocks inside the limits (-4..3); the portal
+ * blocks reach one block further along the axis (-4..4). Nether blocks -6..5 are the ones whose
+ * scaled centres lie inside the border at all. The searched square is far wider than the game's
+ * creation radius (16), but a portal beyond it is not looked for.
  */
-const INSIDE_BLOCKS = [-6, 5] as const;
+const INSIDE_BLOCKS = [-4, 4] as const;
 const SEARCHED_BLOCKS = [-30, 30] as const;
 
 /** A player at x = 11.5 is well inside the border; the game builds his nether portal up to 16 blocks from 11.5 / 8 = 1.4. */
@@ -61,9 +63,12 @@ export default scenario({
         title: "No portal block was built where its scaled position lies outside the border",
         control: "arrives",
         window: { ms: PORTAL_WINDOW_MS, reason: "the portal is built within the trip" },
-        observe: async () => ({ inside, searched }),
+        observe: async () => ({
+          inside: await netherPortals(env, ...INSIDE_BLOCKS),
+          searched: await netherPortals(env, ...SEARCHED_BLOCKS),
+        }),
         expect: ({ inside: within, searched: all }) => ({
-          "every portal block is inside": all === within,
+          "every portal block within 30 nether blocks lies inside": all === within,
         }),
       });
     });

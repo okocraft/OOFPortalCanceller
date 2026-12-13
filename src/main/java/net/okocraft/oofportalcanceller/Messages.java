@@ -16,6 +16,11 @@ final class Messages {
             "<red>The portal could not be created because it would be outside the world border.</red>"
     );
 
+    static final MessageKey PLAYER_OUTSIDE_BORDER = DEFINER.define(
+            "oofportalcanceller.portal.player-outside-border",
+            "<red>You cannot use a portal while you are outside the world border.</red>"
+    );
+
     static @NotNull @UnmodifiableView Map<String, String> defaultMessages() {
         return DEFINER.getCollectedMessages();
     }

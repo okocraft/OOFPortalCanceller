@@ -38,7 +38,8 @@ public class Main extends JavaPlugin implements Listener {
     /**
      * How far (in nether blocks) the blocks of a portal the game builds can lie from the column it picks:
      * the frame spans {@code -1..2} blocks along its axis and the fallback platform one block to each side.
-     * Keeping the column this far inside the border keeps the portal's mean position inside as well.
+     * Keeping the column this far inside the border keeps the portal's mean position inside as well
+     * (deliberately more than the mean needs, about 1.5 blocks, so that the fallback never cancels these portals).
      */
     private static final int PORTAL_REACH = 2;
 
@@ -49,7 +50,7 @@ public class Main extends JavaPlugin implements Listener {
         try {
             loadMessages();
         } catch (IOException e) {
-            getSLF4JLogger().error("Could not load messages.", e);
+            getSLF4JLogger().error("Could not load messages; players will not see the reason of a refused portal.", e);
         }
         getServer().getPluginManager().registerEvents(this, this);
     }
@@ -68,9 +69,9 @@ public class Main extends JavaPlugin implements Listener {
      * Judging only the portal after the game has chosen its place would refuse a player who stands
      * well inside the border because the portal may be built up to the creation radius away.
      */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     private void onPlayerPortal(PlayerPortalEvent event) {
-        if (event.getCause() != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL || !event.getCanCreatePortal()) {
+        if (event.getCause() != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) {
             return;
         }
 
@@ -84,8 +85,14 @@ public class Main extends JavaPlugin implements Listener {
         Location from = event.getFrom();
         Range xRange = portalRange(border.getCenter().getX(), border.getSize());
         Range zRange = portalRange(border.getCenter().getZ(), border.getSize());
-        // A player already outside the border is not taken inside, and a border too small for any portal has no place to build one.
-        if (xRange == null || zRange == null || !border.isInside(new Location(destination, from.getX(), 0, from.getZ()))) {
+        // A player already outside the border is not taken inside.
+        if (!border.isInside(new Location(destination, from.getX(), 0, from.getZ()))) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(Messages.PLAYER_OUTSIDE_BORDER);
+            return;
+        }
+        // A border too small for any portal has no place to build one.
+        if (xRange == null || zRange == null) {
             event.setCancelled(true);
             event.getPlayer().sendMessage(Messages.PORTAL_OUTSIDE_BORDER);
             return;
@@ -102,6 +109,8 @@ public class Main extends JavaPlugin implements Listener {
 
         int radius = Math.min(event.getCreationRadius(), Math.min(xRange.distanceToEdge(x), zRange.distanceToEdge(z)));
         event.setCreationRadius(radius);
+        // An existing portal beyond the allowed area would take the player outside the border as well.
+        event.setSearchRadius(Math.min(event.getSearchRadius(), radius));
     }
 
     /**

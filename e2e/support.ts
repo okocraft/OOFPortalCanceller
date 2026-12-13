@@ -13,6 +13,10 @@ export const PORTAL_CREATE_EVENT = "org.bukkit.event.world.PortalCreateEvent";
 export const OUTSIDE_BORDER_MESSAGE =
   "The portal could not be created because it would be outside the world border.";
 
+/** What the plugin tells a player who stands outside the border and enters a portal. */
+export const PLAYER_OUTSIDE_BORDER_MESSAGE =
+  "You cannot use a portal while you are outside the world border.";
+
 /** A 2x3 portal interior; a cancelled ignition leaves 0 of them. */
 export const INTERIOR_BLOCKS = 6;
 

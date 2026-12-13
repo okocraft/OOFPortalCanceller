@@ -5,7 +5,7 @@ import {
   NETHER,
   NETHER_NAME,
   OVERWORLD,
-  OUTSIDE_BORDER_MESSAGE,
+  PLAYER_OUTSIDE_BORDER_MESSAGE,
   PORTAL_CREATE_EVENT,
   TRIP_WINDOW_MS,
   ignite,
@@ -80,7 +80,7 @@ export default scenario({
           "Alice is still in the overworld": world === OVERWORLD,
           "no nether portal block exists": portals === 0,
           "Alice was told why, once":
-            messages.filter((m) => m === OUTSIDE_BORDER_MESSAGE).length === 1,
+            messages.filter((m) => m === PLAYER_OUTSIDE_BORDER_MESSAGE).length === 1,
         }),
       });
       // Standing in a refused portal must not turn into a trip once the border grows.

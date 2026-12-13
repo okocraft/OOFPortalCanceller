@@ -12,8 +12,8 @@ import {
 
 /** Limits [-50, 50). */
 const BORDER_SIZE = 100;
-/** Nether blocks whose scaled centres lie inside the border (see BT-007). */
-const INSIDE_BLOCKS = [-6, 5] as const;
+/** Nether blocks the plugin lets a portal's blocks take (see BT-007). */
+const INSIDE_BLOCKS = [-4, 4] as const;
 const SEARCHED_BLOCKS = [-30, 30] as const;
 
 /** Both players stand 2.5 blocks inside the edge, where the game would build up to 16 nether blocks (128) beyond it. */
@@ -51,9 +51,9 @@ export default scenario({
       expect: {
         "Alice is in the nether": trips.get("Alice")?.arrived === true,
         "Bob is in the nether": trips.get("Bob")?.arrived === true,
-        "no portal-creation event was cancelled": [...trips.values()].every((trip) =>
-          trip.events.every((e) => e === "false"),
-        ),
+        "Alice's portal was created, not cancelled": trips.get("Alice")?.events.join() === "false",
+        "no portal creation of Bob was cancelled":
+          trips.get("Bob")?.events.every((e) => e === "false") === true,
         "portal blocks exist inside the border": inside > 0,
       },
     });
@@ -62,9 +62,12 @@ export default scenario({
       title: "No portal block was built where its scaled position lies outside the border",
       control: "arrive",
       window: { ms: PORTAL_WINDOW_MS, reason: "the portals are built within the trips" },
-      observe: async () => ({ inside, searched }),
+      observe: async () => ({
+        inside: await netherPortals(env, ...INSIDE_BLOCKS),
+        searched: await netherPortals(env, ...SEARCHED_BLOCKS),
+      }),
       expect: ({ inside: within, searched: all }) => ({
-        "every portal block is inside": all === within,
+        "every portal block within 30 nether blocks lies inside": all === within,
       }),
     });
   },
