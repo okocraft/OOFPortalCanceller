@@ -1,13 +1,14 @@
 import { scenario } from "@okocraft/paper-e2e";
 import {
-  INTERIOR_BLOCKS,
-  PORTAL_WINDOW_MS,
-  forceload,
-  ignite,
-  listenPortalCreate,
-  overworldBorder,
-  portalBlocks,
   type Frame,
+  INTERIOR_BLOCKS,
+  NETHER,
+  OVERWORLD,
+  PORTAL_CREATE_EVENT,
+  forceloadArea,
+  PORTAL_WINDOW_MS,
+  ignite,
+  portalBlocks,
 } from "./support.ts";
 
 /** Overworld border size 100: the limits are [-50, 50). The nether frame scales to x = 200, the overworld frame stands at x = 200. */
@@ -20,10 +21,10 @@ export default scenario({
   title: "Only portals of the nether are judged against the overworld border",
   bots: ["Alice"],
   async run(env, t) {
-    await forceload(env, "nether", [15, -20], [35, 20]);
-    await forceload(env, "overworld", [190, -20], [210, 20]);
-    await overworldBorder(env, BORDER_SIZE);
-    await listenPortalCreate(env);
+    await forceloadArea(env, [15, -20], [35, 20], NETHER);
+    await forceloadArea(env, [190, -20], [210, 20], OVERWORLD);
+    await env.setWorldBorder({ size: BORDER_SIZE, center: [0, 0] });
+    await env.listen(PORTAL_CREATE_EVENT);
 
     await t.step(
       "A portal is lit outside the border in the overworld and at the same scaled position in the nether",

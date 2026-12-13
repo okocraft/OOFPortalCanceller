@@ -1,13 +1,13 @@
 import { scenario } from "@okocraft/paper-e2e";
 import {
-  INTERIOR_BLOCKS,
-  PORTAL_WINDOW_MS,
-  forceload,
-  ignite,
-  listenPortalCreate,
-  overworldBorder,
-  portalBlocks,
   type Frame,
+  INTERIOR_BLOCKS,
+  NETHER,
+  PORTAL_CREATE_EVENT,
+  forceloadArea,
+  PORTAL_WINDOW_MS,
+  ignite,
+  portalBlocks,
 } from "./support.ts";
 
 /** Overworld border size 100: the limits are [-50, 50). */
@@ -27,9 +27,9 @@ export default scenario({
   title: "A portal is judged by the mean position of its blocks",
   bots: ["Alice"],
   async run(env, t) {
-    await forceload(env, "nether", [-20, -20], [20, 20]);
-    await overworldBorder(env, BORDER_SIZE);
-    await listenPortalCreate(env);
+    await forceloadArea(env, [-20, -20], [20, 20], NETHER);
+    await env.setWorldBorder({ size: BORDER_SIZE, center: [0, 0] });
+    await env.listen(PORTAL_CREATE_EVENT);
 
     await t.step("The frames with mean x 5.5 and 6.5 are lit", async () => {
       const inside = await ignite(env, MEAN_INSIDE);

@@ -1,15 +1,14 @@
 import { scenario } from "@okocraft/paper-e2e";
 import {
+  type Frame,
   INTERIOR_BLOCKS,
   NETHER,
   NETHER_NAME,
   OVERWORLD,
-  forceload,
+  PORTAL_CREATE_EVENT,
+  forceloadArea,
   ignite,
-  listenPortalCreate,
-  overworldBorder,
   portalEventsSince,
-  type Frame,
 } from "./support.ts";
 
 /**
@@ -36,14 +35,14 @@ export default scenario({
   bots: ["Alice", "Bob"],
   async run(env, t) {
     const alice = env.bot("Alice");
-    await env.server.runUntil("gamemode creative Alice", /game mode/);
-    await env.server.runUntil("gamemode creative Bob", /game mode/);
-    await forceload(env, "overworld", [290, -20], [310, 20]);
-    await forceload(env, "overworld", [-310, -20], [-290, 20]);
-    await forceload(env, "nether", [16, -24], [60, 24]);
-    await forceload(env, "nether", [-60, -24], [-16, 24]);
-    await overworldBorder(env, SMALL_BORDER);
-    await listenPortalCreate(env);
+    await env.server.runUntil("minecraft:gamemode creative Alice", /game mode/);
+    await env.server.runUntil("minecraft:gamemode creative Bob", /game mode/);
+    await forceloadArea(env, [290, -20], [310, 20], OVERWORLD);
+    await forceloadArea(env, [-310, -20], [-290, 20], OVERWORLD);
+    await forceloadArea(env, [16, -24], [60, 24], NETHER);
+    await forceloadArea(env, [-60, -24], [-16, 24], NETHER);
+    await env.setWorldBorder({ size: SMALL_BORDER, center: [0, 0] });
+    await env.listen(PORTAL_CREATE_EVENT);
     const lit = await ignite(env, REFUSED_PORTAL);
     const litControl = await ignite(env, CONTROL_PORTAL);
     t.check({
@@ -64,7 +63,7 @@ export default scenario({
 
     await t.step("Alice is moved into the first portal with the small border", async () => {
       alice.clear(); // the game mode change was told to Alice; only the trip counts
-      const mark = env.server.lines.length;
+      const mark = env.server.mark();
       await env.teleport("Alice", ...INSIDE_REFUSED, { world: OVERWORLD });
       await t.checkAbsent({
         key: "refused",
@@ -91,8 +90,8 @@ export default scenario({
     });
 
     await t.step("With the border enlarged, Bob is moved into the second portal", async () => {
-      await overworldBorder(env, LARGE_BORDER);
-      const mark = env.server.lines.length;
+      await env.setWorldBorder({ size: LARGE_BORDER, center: [0, 0] });
+      const mark = env.server.mark();
       await env.teleport("Bob", ...INSIDE_CONTROL, { world: OVERWORLD });
       const arrived = await env.waitUntil(
         async () => (await env.position("Bob"))?.world === NETHER,

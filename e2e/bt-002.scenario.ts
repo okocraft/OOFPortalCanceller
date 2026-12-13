@@ -1,14 +1,13 @@
 import { scenario } from "@okocraft/paper-e2e";
 import {
-  INTERIOR_BLOCKS,
-  PORTAL_WINDOW_MS,
-  forceload,
-  ignite,
-  listenPortalCreate,
-  netherBorder,
-  overworldBorder,
-  portalBlocks,
   type Frame,
+  INTERIOR_BLOCKS,
+  NETHER,
+  PORTAL_CREATE_EVENT,
+  forceloadArea,
+  PORTAL_WINDOW_MS,
+  ignite,
+  portalBlocks,
 } from "./support.ts";
 
 /** Overworld border size 200: [900, 1100) when centred on x = 1000, [-100, 100) on 0 (centres are given as x.0, as the command otherwise centres on the block, x.5). */
@@ -27,11 +26,11 @@ export default scenario({
   title: "The decision follows the overworld border's centre and size, not the nether's border",
   bots: ["Alice"],
   async run(env, t) {
-    await env.server.runUntil("gamemode creative Alice", /Set own game mode|game mode/);
-    await forceload(env, "nether", [-20, -20], [20, 20]);
-    await forceload(env, "nether", [110, -20], [140, 20]);
-    await listenPortalCreate(env);
-    await overworldBorder(env, BORDER_SIZE, [1000, 0]);
+    await env.server.runUntil("minecraft:gamemode creative Alice", /game mode/);
+    await forceloadArea(env, [-20, -20], [20, 20], NETHER);
+    await forceloadArea(env, [110, -20], [140, 20], NETHER);
+    await env.listen(PORTAL_CREATE_EVENT);
+    await env.setWorldBorder({ size: BORDER_SIZE, center: [1000, 0] });
 
     await t.step("A portal at the border centre and one at nether x = 0 are lit", async () => {
       const created = await ignite(env, AT_BORDER_CENTRE);
@@ -62,7 +61,7 @@ export default scenario({
     });
 
     await t.step("The border is centred on 0 again and the same frame is lit again", async () => {
-      await overworldBorder(env, BORDER_SIZE);
+      await env.setWorldBorder({ size: BORDER_SIZE, center: [0, 0] });
       const again = await ignite(env, AT_ORIGIN);
       t.check({
         key: "moved",
@@ -76,7 +75,8 @@ export default scenario({
     });
 
     await t.step("The nether border shrinks and a portal outside it is lit", async () => {
-      const netherWidth = await netherBorder(env, NETHER_BORDER_SIZE);
+      await env.setWorldBorder({ size: NETHER_BORDER_SIZE, world: NETHER });
+      const netherWidth = await env.worldBorderSize(NETHER);
       const outside = await ignite(env, OUTSIDE_NETHER_BORDER);
       t.check({
         key: "nether-border",
@@ -94,7 +94,7 @@ export default scenario({
     await t.step(
       "The overworld border shrinks to size 100 and the same portal is lit again",
       async () => {
-        await overworldBorder(env, SMALL_BORDER_SIZE);
+        await env.setWorldBorder({ size: SMALL_BORDER_SIZE, center: [0, 0] });
         const small = await ignite(env, OUTSIDE_NETHER_BORDER);
         await t.checkAbsent({
           key: "size",

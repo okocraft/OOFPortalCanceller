@@ -1,13 +1,13 @@
 import { scenario } from "@okocraft/paper-e2e";
 import {
-  INTERIOR_BLOCKS,
-  forceload,
-  ignite,
-  listenPortalCreate,
-  overworldBorder,
-  PORTAL_WINDOW_MS,
-  portalBlocks,
   type Frame,
+  INTERIOR_BLOCKS,
+  NETHER,
+  PORTAL_CREATE_EVENT,
+  forceloadArea,
+  PORTAL_WINDOW_MS,
+  ignite,
+  portalBlocks,
 } from "./support.ts";
 
 /** Overworld border size 200 centred on 0: the limits are [-100, 100). */
@@ -33,9 +33,9 @@ export default scenario({
   title: "Nether portals are created inside the overworld border and cancelled outside",
   bots: ["Alice"],
   async run(env, t) {
-    await forceload(env, "nether", [-20, -20], [20, 20]);
-    await overworldBorder(env, BORDER_SIZE);
-    await listenPortalCreate(env);
+    await forceloadArea(env, [-20, -20], [20, 20], NETHER);
+    await env.setWorldBorder({ size: BORDER_SIZE, center: [0, 0] });
+    await env.listen(PORTAL_CREATE_EVENT);
 
     const cases = [
       { name: "x = 11", frame: frame("x", INSIDE[0]), created: true },
