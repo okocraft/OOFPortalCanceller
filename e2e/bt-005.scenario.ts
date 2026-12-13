@@ -5,13 +5,15 @@ import {
   NETHER,
   NETHER_NAME,
   OVERWORLD,
+  PLAYER_OUTSIDE_BORDER_MESSAGE,
   PORTAL_CREATE_EVENT,
+  TRIP_WINDOW_MS,
   ignite,
   portalEventsSince,
 } from "./support.ts";
 
 /**
- * Both portals are far outside a border of size 100. The nether side is searched within 16 blocks
+ * Both portals are far outside a border of size 100, so the player standing in the first one is outside it. The nether side is searched within 16 blocks
  * of 300 / 8 = 37.5 (21.5..53.5), which scales to 172..428: outside [-50, 50) and inside the
  * enlarged [-500, 500), wherever in that radius the game builds. The mirror portal is at -300.
  */
@@ -25,12 +27,9 @@ const INSIDE_CONTROL = [-299.5, -58, 0.5] as const;
 const REFUSED_AREA = { from: [16, 0, -24], to: [60, 127, 24] } as const;
 const CONTROL_AREA = { from: [-60, 0, -24], to: [-16, 127, 24] } as const;
 
-/** The portal delay of a creative player is one tick; the trip is decided within this time. */
-const TRIP_WINDOW_MS = 3_000;
-
 export default scenario({
   id: "BT-005",
-  title: "A portal trip whose nether portal would lie outside the border is refused",
+  title: "A player outside the border is refused his trip and told why",
   bots: ["Alice", "Bob"],
   async run(env, t) {
     const alice = env.bot("Alice");
@@ -77,11 +76,11 @@ export default scenario({
           messages: alice.received().messages,
         }),
         expect: ({ world, events, portals, messages }) => ({
-          "the portal creation was cancelled":
-            events.length > 0 && events.every((e) => e === "true"),
+          "the game built no portal, so no portal-creation event was called": events.length === 0,
           "Alice is still in the overworld": world === OVERWORLD,
           "no nether portal block exists": portals === 0,
-          "Alice was told nothing": messages.length === 0,
+          "Alice was told why, once":
+            messages.filter((m) => m === PLAYER_OUTSIDE_BORDER_MESSAGE).length === 1,
         }),
       });
       // Standing in a refused portal must not turn into a trip once the border grows.

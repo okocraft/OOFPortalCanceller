@@ -13,3 +13,7 @@ paperPlugin {
     paper(libs.paper.api)
     jarName = "OOFPortalCanceller-${project.version}"
 }
+
+dependencies {
+    implementation(libs.mcmsgdef)
+}

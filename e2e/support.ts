@@ -9,6 +9,14 @@ export const NETHER_NAME = "world_nether";
 
 export const PORTAL_CREATE_EVENT = "org.bukkit.event.world.PortalCreateEvent";
 
+/** What the plugin tells a player whose portal it refuses (English: the bots use the default locale). */
+export const OUTSIDE_BORDER_MESSAGE =
+  "The portal could not be created because it would be outside the world border.";
+
+/** What the plugin tells a player who stands outside the border and enters a portal. */
+export const PLAYER_OUTSIDE_BORDER_MESSAGE =
+  "You cannot use a portal while you are outside the world border.";
+
 /** A 2x3 portal interior; a cancelled ignition leaves 0 of them. */
 export const INTERIOR_BLOCKS = 6;
 
@@ -102,3 +110,47 @@ export async function portalBlocks(env: E2eEnv, frame: Frame): Promise<number> {
  * second is far more than a late creation would need.
  */
 export const PORTAL_WINDOW_MS = 1_000;
+
+/** The portal delay of a creative player is one tick; a trip is decided within this time. */
+export const TRIP_WINDOW_MS = 3_000;
+
+/** What happened to a player moved into an overworld portal. */
+export interface Trip {
+  readonly arrived: boolean;
+  /** Where the player stands afterwards, in blocks of the world he is in. */
+  readonly world: string | undefined;
+  readonly x: number | undefined;
+  readonly z: number | undefined;
+  /** `cancelled=` of every `PortalCreateEvent` of the trip, after all listeners ran. */
+  readonly events: readonly string[];
+}
+
+/**
+ * Moves `bot` (in creative mode, so the portal delay is one tick) to `at`, which must be inside a
+ * lit overworld portal, and watches for him to reach the nether.
+ */
+export async function travel(
+  env: E2eEnv,
+  bot: string,
+  at: readonly [number, number, number],
+): Promise<Trip> {
+  const mark = env.server.mark();
+  await env.teleport(bot, ...at, { world: OVERWORLD });
+  const arrived = await env.waitUntil(
+    async () => (await env.position(bot))?.world === NETHER,
+    TRIP_WINDOW_MS,
+  );
+  const position = await env.position(bot);
+  return {
+    arrived,
+    world: position?.world,
+    x: position?.x,
+    z: position?.z,
+    events: portalEventsSince(env, mark),
+  };
+}
+
+/** `nether_portal` blocks of the nether in the square of nether blocks `[from, to]` on x and z. */
+export function netherPortals(env: E2eEnv, from: number, to: number): Promise<number> {
+  return env.count("nether_portal", [from, 0, from], [to, 127, to], NETHER_NAME);
+}
