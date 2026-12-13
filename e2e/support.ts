@@ -64,26 +64,6 @@ function pad(a: readonly [number, number, number], d: number): [number, number, 
   return [a[0] + d, a[1] + d, a[2] + d];
 }
 
-const CHUNK = 16;
-
-/**
- * `env.forceload` of an area, one chunk per call. paper-e2e 0.5.0 rejects the console's answer for
- * several chunks ("Marked 16 chunks in ...") although the chunks are loaded; a single chunk's
- * answer ("Marked chunk ...") is accepted. Replace by `env.forceload(from, to, { world })` once fixed.
- */
-export async function forceloadArea(
-  env: E2eEnv,
-  from: readonly [number, number],
-  to: readonly [number, number],
-  world: string,
-): Promise<void> {
-  for (let x = Math.floor(from[0] / CHUNK) * CHUNK; x <= to[0]; x += CHUNK) {
-    for (let z = Math.floor(from[1] / CHUNK) * CHUNK; z <= to[1]; z += CHUNK) {
-      await env.forceload([x, z], [x, z], { world });
-    }
-  }
-}
-
 /**
  * Builds the frame (an obsidian rectangle, air inside) and sets fire in its interior, the way a
  * flint and steel would. The fire block stays in the frame when the portal is cancelled, so

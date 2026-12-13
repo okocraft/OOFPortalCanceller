@@ -4,7 +4,6 @@ import {
   INTERIOR_BLOCKS,
   NETHER,
   PORTAL_CREATE_EVENT,
-  forceloadArea,
   PORTAL_WINDOW_MS,
   ignite,
   portalBlocks,
@@ -27,7 +26,7 @@ export default scenario({
   title: "A portal is judged by the mean position of its blocks",
   bots: ["Alice"],
   async run(env, t) {
-    await forceloadArea(env, [-20, -20], [20, 20], NETHER);
+    await env.forceload([-20, -20], [20, 20], { world: NETHER });
     await env.setWorldBorder({ size: BORDER_SIZE, center: [0, 0] });
     await env.listen(PORTAL_CREATE_EVENT);
 

@@ -4,7 +4,6 @@ import {
   INTERIOR_BLOCKS,
   NETHER,
   PORTAL_CREATE_EVENT,
-  forceloadArea,
   PORTAL_WINDOW_MS,
   ignite,
   portalBlocks,
@@ -27,8 +26,8 @@ export default scenario({
   bots: ["Alice"],
   async run(env, t) {
     await env.server.runUntil("minecraft:gamemode creative Alice", /game mode/);
-    await forceloadArea(env, [-20, -20], [20, 20], NETHER);
-    await forceloadArea(env, [110, -20], [140, 20], NETHER);
+    await env.forceload([-20, -20], [20, 20], { world: NETHER });
+    await env.forceload([110, -20], [140, 20], { world: NETHER });
     await env.listen(PORTAL_CREATE_EVENT);
     await env.setWorldBorder({ size: BORDER_SIZE, center: [1000, 0] });
 

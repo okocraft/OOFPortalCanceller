@@ -5,7 +5,6 @@ import {
   NETHER,
   OVERWORLD,
   PORTAL_CREATE_EVENT,
-  forceloadArea,
   PORTAL_WINDOW_MS,
   ignite,
   portalBlocks,
@@ -21,8 +20,8 @@ export default scenario({
   title: "Only portals of the nether are judged against the overworld border",
   bots: ["Alice"],
   async run(env, t) {
-    await forceloadArea(env, [15, -20], [35, 20], NETHER);
-    await forceloadArea(env, [190, -20], [210, 20], OVERWORLD);
+    await env.forceload([15, -20], [35, 20], { world: NETHER });
+    await env.forceload([190, -20], [210, 20], { world: OVERWORLD });
     await env.setWorldBorder({ size: BORDER_SIZE, center: [0, 0] });
     await env.listen(PORTAL_CREATE_EVENT);
 

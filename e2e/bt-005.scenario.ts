@@ -6,7 +6,6 @@ import {
   NETHER_NAME,
   OVERWORLD,
   PORTAL_CREATE_EVENT,
-  forceloadArea,
   ignite,
   portalEventsSince,
 } from "./support.ts";
@@ -37,10 +36,10 @@ export default scenario({
     const alice = env.bot("Alice");
     await env.server.runUntil("minecraft:gamemode creative Alice", /game mode/);
     await env.server.runUntil("minecraft:gamemode creative Bob", /game mode/);
-    await forceloadArea(env, [290, -20], [310, 20], OVERWORLD);
-    await forceloadArea(env, [-310, -20], [-290, 20], OVERWORLD);
-    await forceloadArea(env, [16, -24], [60, 24], NETHER);
-    await forceloadArea(env, [-60, -24], [-16, 24], NETHER);
+    await env.forceload([290, -20], [310, 20], { world: OVERWORLD });
+    await env.forceload([-310, -20], [-290, 20], { world: OVERWORLD });
+    await env.forceload([16, -24], [60, 24], { world: NETHER });
+    await env.forceload([-60, -24], [-16, 24], { world: NETHER });
     await env.setWorldBorder({ size: SMALL_BORDER, center: [0, 0] });
     await env.listen(PORTAL_CREATE_EVENT);
     const lit = await ignite(env, REFUSED_PORTAL);
