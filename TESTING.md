@@ -10,7 +10,7 @@ These tests cover the user-visible rule of OOFPortalCanceller on the current Pap
 - A player's trip through an overworld portal is moved so that the portal the game builds lies inside the border: a player inside the border is not refused, and one near the edge arrives at a portal inside it. A player already outside the border, or a border too small to hold a portal, is refused and told why.
 - The plugin enables once and logs no error.
 
-The Baseline Smoke Tests below are automated in [`e2e/`](e2e), one scenario file per plan item (`OP-000`, `BT-001` to `BT-009`). They run on a real Paper server with a bot player: build the plugin with `./gradlew build`, then run `paper-e2e run` in `e2e/` (the version of `paper-e2e` is pinned in `e2e/e2e.config.json`; see its [README](https://github.com/okocraft/public-ops/tree/main/paper-e2e)), or start the `E2E` workflow before a release.
+The Baseline Smoke Tests below are automated in [`e2e/`](e2e), one scenario file per plan item (`OP-000`, `BT-001` to `BT-009`, without `BT-002`, `BT-003` and `BT-004`, which are unit tests). They run on a real Paper server with a bot player: build the plugin with `./gradlew build`, then run `paper-e2e run` in `e2e/` (the version of `paper-e2e` is pinned in `e2e/e2e.config.json`; see its [README](https://github.com/okocraft/public-ops/tree/main/paper-e2e)), or start the `E2E` workflow before a release.
 
 How the cases work: a frame of obsidian is built by the console and lit with `setblock fire`, which fires `PortalCreateEvent` (`FIRE`). The final state of the event is read through the helper's `e2elisten`, and the result is read from the count of `nether_portal` blocks in the frame (6 when created, 0 when cancelled; the fire block stays after a cancel). A trip is a creative bot teleported into a lit overworld portal; the portals the game builds are counted in squares of the nether. Border centres are set with decimals (`worldborder center 0.0 0.0`; integers centre on the block, x.5). Borders are per world: the console's `worldborder` changes the overworld, and the nether's needs `execute in minecraft:the_nether run`. The border's limits are `[min, max)`.
 
@@ -238,76 +238,6 @@ Covers:
 - DP-002
 - DP-003
 
-### BT-002: The decision follows the overworld border's centre and size, not the nether's border
-
-Purpose:
-Show that the border is read at event time from the overworld.
-
-Setup:
-1. Log in test player A in creative mode (the border centre is far from it).
-2. Set the overworld border to size 200 centred on (1000, 0): limits `[900, 1100)`.
-
-Operation:
-1. Light a frame at nether x = 125 (scaled 1000), then at nether x = 0 (scaled 0).
-2. Centre the border back on (0, 0) and light the x = 0 frame again.
-3. Set the nether's own border to size 20 and light a frame at nether x = 11 (scaled 88).
-4. Shrink the overworld border to size 100 and light that frame again.
-
-Pass criteria:
-- Step 1: the x = 125 portal is created; the x = 0 portal is cancelled.
-- Step 2: the same frame is now created.
-- Step 3: the frame is created although it lies outside the nether's own border.
-- Step 4: the same frame is now cancelled (88 is outside `[-50, 50)`).
-
-Covers:
-- CB-003
-- DP-001
-- DP-003
-
-### BT-003: A portal is judged by the mean position of its blocks
-
-Purpose:
-Show that the mean of the block positions decides, not an extreme block or the fire block.
-
-Setup:
-1. Log in test player A.
-2. Set the overworld border to size 100: limits `[-50, 50)`.
-
-Operation:
-1. Light a frame 4 wide along x at z = -3 with its first block at x = 4 (mean x 5.5, scaled 44; its outermost block x = 7 scales to 56).
-2. Light a frame at z = 3 with its first block at x = 5 (mean x 6.5, scaled 52; its fire block x = 6 scales to 48).
-
-Pass criteria:
-- Step 1: created although one frame block scaled lies outside the border.
-- Step 2: cancelled although the fire block scaled lies inside the border.
-
-Covers:
-- CB-003
-- DP-001
-- DP-003
-
-### BT-004: Only portals of the nether are judged
-
-Purpose:
-Show that a portal lit in the overworld outside the overworld border is created, and that the same case in the nether is cancelled.
-
-Setup:
-1. Log in test player A.
-2. Set the overworld border to size 100.
-
-Operation:
-1. Light a frame in the overworld at x = 200.
-2. Light a frame in the nether at x = 25 (scaled 200).
-
-Pass criteria:
-- Overworld: the event is not cancelled and the portal is created.
-- Nether: the event is cancelled and no portal block exists.
-
-Covers:
-- CB-004
-- DP-001
-- DP-002
-
 ### BT-005: A player outside the border is refused his trip and told why
 
 Purpose:
@@ -423,10 +353,18 @@ Covers:
 - CB-006
 - DP-005
 
+## Verified by unit tests
+
+`PortalListenerTest` covers the decisions of the two handlers without a server (mocks of the worlds, their borders and the players):
+- The border is the overworld's, read for its center and size, never the nether's (CB-003, formerly `BT-002`).
+- A portal is judged by the mean position of its blocks (formerly `BT-003`) and at the center of the blocks, not at their min corner: the lower limit is inside, the upper limit is not, on both axes. The mock border has the rule `[min, max)`; that Paper's real border has it is what `BT-006` shows on a real server.
+- Only portals of the nether are judged; a nether without an overworld of the same name, a trip of another cause and a frame without blocks are left alone (CB-004, formerly `BT-004`).
+- The trip: the destination is moved to the edge of the area and the creation and search radius shrink to the distance to it; a player outside the border and a border too small for a portal are refused with their messages (the parts of `BT-005`, `BT-008` and `BT-009` that need no portal).
+
 ## Not Automated
 
-- A nether world without the `_nether` suffix, a missing overworld, `a_nether_nether`, a custom or end destination, and the case-insensitive world lookup: the test server has only `world` and `world_nether`.
+- A nether world without the `_nether` suffix, `a_nether_nether`, a custom or end destination, and the case-insensitive world lookup: the test server has only `world` and `world_nether`.
 - `ignoreCancelled` (another plugin cancels first): the final state is the same cancelled event.
-- CB-004 is shown as non-interference only: an overworld portal is created with or without the plugin, so BT-004 cannot fail on that part (its nether half does).
+- CB-004 is shown as non-interference only: an overworld portal is created with or without the plugin, so the E2E cannot fail on that part (the unit test of the nether half can).
 - The `PortalCreateEvent` fallback telling a player (`getEntity()` is a player only for a few creation paths) and the Japanese text: no bot path reaches them. A trip already stopped by `PlayerPortalEvent` is the only message the bots see. Other entities' portal trips (`EntityPortalEvent` is not handled; their portals are judged by the fallback only, so a mob near the edge can be refused although the player is not). A trip into an existing nether portal outside the allowed area (the search radius is shrunk by the same code path as the creation radius, which BT-008 exercises only through a radius of 0).
-- The overworld environment guard on its own: the name pattern already rejects `world` (BT-004 shows only that overworld portals are not judged). Existing portals after the border shrinks (no code path). The exact border edge (Paper's `[min, max)`, not the plugin). The End platform. Folia thread ownership of the overworld border read (the helper plugin is Paper-only).
+- The overworld environment guard on its own: the name pattern already rejects `world` (`PortalListenerTest` shows that overworld portals are not judged). Existing portals after the border shrinks (no code path). The exact border edge (Paper's `[min, max)`, not the plugin). The End platform. Folia thread ownership of the overworld border read (the helper plugin is Paper-only).
