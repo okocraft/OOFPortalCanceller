@@ -16,4 +16,11 @@ paperPlugin {
 
 dependencies {
     implementation(libs.mcmsgdef)
+
+    testImplementation(libs.junit.jupiter)
+}
+
+tests {
+    junit(libs.junit.bom)
+    mockito(libs.mockito)
 }
